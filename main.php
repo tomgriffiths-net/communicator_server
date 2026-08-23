@@ -6,6 +6,7 @@ class communicator_server{
     private static $customActions = [];
     private static $exitServer = false;
     private static $serverSocket = null;
+    private static $disabledTypes = [];
     
     public static function init():void{
         $defaultSettings = [
@@ -42,6 +43,14 @@ class communicator_server{
                 communicator_server::shutdownServer();
                 exit;
             });
+        }
+
+        $disabledTypes = settings::read('disabledTypes');
+        if(is_array($disabledTypes)){
+            self::$disabledTypes = $disabledTypes;
+        }
+        else{
+            mklog(2, "Failed to read blocked types");
         }
     }
 
@@ -184,13 +193,8 @@ class communicator_server{
             return $response;
         }
 
-        $disabledTypes = settings::read('disabledTypes');
-        if(!is_array($disabledTypes)){
-            mklog(2, "Failed to read blocked types");
-            $response['error'] = "Internal server error";
-            return $response;
-        }
-        if(in_array($data['type'], $disabledTypes)){
+        
+        if(in_array($data['type'], self::$disabledTypes)){
             $response['error'] = $data['type'] . " is disabled on this server";
             return $response;
         }
@@ -434,7 +438,7 @@ class communicator_server{
 
         mklog(1, 'Communicator server stopped');
 
-        sleep(5);
+        sleep(1);
     }
 
     private static function getCustomActions():void{
