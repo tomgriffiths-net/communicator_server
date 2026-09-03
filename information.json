@@ -1,11 +1,11 @@
 {
     "id_name": "communicator_server",
     "name": "Communicator server (Dev)",
-    "version": 18,
+    "version": 19,
     "author": "tom",
     "description": "",
     "dependencies": {
-        "communicator": 9,
+        "communicator": 10,
         "network": 2
     }
 }

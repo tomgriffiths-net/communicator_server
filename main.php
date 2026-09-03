@@ -55,6 +55,7 @@ class communicator_server{
     }
 
     public static function socketServer(int|false $port=false, string|false $ip=false, int|false $timeout=false):void{
+        self::$exitServer = false;
         $settings = self::getSettings();
         $port = network::isValidPort($port) ? $port : $settings['port'];
         $ip = network::isValidIp($ip) ? $ip : $settings['ip'];
@@ -70,7 +71,7 @@ class communicator_server{
             return;
         }
 
-        self::$serverSocket = communicator::createServer($ip, $port, false, $socketError, $socketErrorString);
+        self::$serverSocket = communicator::createServer($ip, $port, false, $socketErrorString);
         if(!self::$serverSocket){
             mklog(2,'Unable to listen on ' . $ip . ':' . $port);
             return;
@@ -180,7 +181,7 @@ class communicator_server{
         ];
     }
 
-    public static function run(array $data, $clientSocket=null):mixed{
+    public static function run(array $data, $clientSocket=null):array{
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
         if(!isset($backtrace[1]['class']) || !in_array($backtrace[1]['class'], ["communicator_server", "communicator_client"])){
             return [];
@@ -324,7 +325,7 @@ class communicator_server{
             $response["success"] = self::tryToRunCode($data['payload'], $response["result"]);
         }
         elseif(($data["type"] === "fileup" || $data["type"] === "filedown") && $data['version'] > 2){
-            if(!is_resource($clientSocket)){
+            if($clientSocket === null){
                 $response["success"] = false;
                 $response["error"] = "Cannot do file transfers without socket information";
                 goto respond;
@@ -538,7 +539,7 @@ class communicator_server{
                 }
             }
             
-            if(!self::tryToRunCode($thing['function'], $shutdownThingReturn)){
+            if(!self::tryToRunCode($thing['function'], $thingReturn)){
                 $return = false;
             }
 
