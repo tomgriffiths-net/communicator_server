@@ -14,7 +14,7 @@ class communicator_server{
             'port' => 8080,
             'ip' => '0.0.0.0',
             'timeout' => 5,
-            'filesDir' => 'communicator_server\\files',
+            'filesDir' => 'communicator_server/files',
             'filesAreNameLocked' => false,
             'allowAbsoluteFiles' => false,
             'disabledTypes' => [],
@@ -34,7 +34,7 @@ class communicator_server{
         if(settings::read('autostart')){
             $settings = self::getSettings();
             if(!network::ping($settings['ip'], $settings['port'], 1)){
-                cmd::newWindow('php\php cli.php command "timetest communicator_server::socketServer();" no-loop true');
+                cmd::newWindow('php cli.php command "timetest communicator_server::socketServer();" no-loop true');
             }
         }
 
@@ -193,7 +193,6 @@ class communicator_server{
             $response["error"] = "Type not set";
             return $response;
         }
-
         
         if(in_array($data['type'], self::$disabledTypes)){
             $response['error'] = $data['type'] . " is disabled on this server";
@@ -339,14 +338,21 @@ class communicator_server{
 
             $data['payload']['name'] = strtolower($data['payload']['name']);
 
-            if(substr($data['payload']['name'], 1, 1) === ":"){
+            if(substr($data['payload']['name'], 1, 1) === ":" || substr($data['payload']['name'], 0, 1) === "/"){
                 if(!settings::read("allowAbsoluteFiles")){
                     $response["success"] = false;
                     $response["error"] = "Absolute file paths are not allowed";
                     goto respond;
                 }
 
-                if(!preg_match('/^(?:[a-zA-Z]:[\\\\\/]|[\\\\\/])[a-zA-Z0-9_.\\\\\/-]*$/', $data['payload']['name'])){
+                if(PHP_OS_FAMILY === 'Windows'){
+                    $absPattern = '/^(?!.*(?: [\\\\\/]|[\\\\\/] ))(?:[a-zA-Z]:[\\\\\/]|[\\\\\/])[a-zA-Z0-9_. \\\\\/-]*(?<! )$/D';
+                }
+                else{
+                    $absPattern = '#^(?!.*(?: /|/ ))/[a-zA-Z0-9_. /-]*(?<! )$#D';
+                }
+
+                if(!preg_match($absPattern, $data['payload']['name']) || str_contains($data['payload']['name'], "..")){
                     $response["success"] = false;
                     $response["error"] = "Invalid file name";
                     goto respond;
@@ -354,7 +360,7 @@ class communicator_server{
                 $path = $data['payload']['name'];
             }
             else{
-                if(!preg_match('/^(?!\.)[\w.\-]+(?<!\.)$/', $data['payload']['name']) || str_contains($data['payload']['name'], "..")){
+                if(!preg_match('/^(?![. ])[\w. \-]+(?<![. ])$/D', $data['payload']['name']) || str_contains($data['payload']['name'], "..")){
                     $response['success'] = false;
                     $response['error'] = "Invalid file name";
                     goto respond;
@@ -369,10 +375,15 @@ class communicator_server{
                 }
 
                 if(settings::read('filesAreNameLocked')){
-                    $path .= '\\' . $data['name'];
+                    if(!is_string($data['name']) || !preg_match('/^(?![. ])[\w. \-]+(?<![. ])$/D', $data['name']) || str_contains($data['name'], "..")){
+                        $response['success'] = false;
+                        $response['error'] = "Invalid name";
+                        goto respond;
+                    }
+                    $path .= '/' . $data['name'];
                 }
 
-                $path .= '\\' . $data['payload']['name'];
+                $path .= '/' . $data['payload']['name'];
             }
 
             if($data["type"] === "fileup"){

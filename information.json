@@ -1,7 +1,7 @@
 {
     "id": "communicator_server",
     "name": "Communicator server (Dev)",
-    "version": "1.19.0",
+    "version": "1.19.1",
     "author": "tom",
     "description": "",
     "dependencies": [
@@ -14,7 +14,5 @@
             "min": "1.2.0"
         }
     ],
-    "operatingSystems": [
-        "windows"
-    ]
+    "operatingSystems": []
 }
