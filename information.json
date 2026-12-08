@@ -1,9 +1,8 @@
 {
     "id": "communicator_server",
-    "name": "Communicator server (Dev)",
     "version": "1.19.1",
     "author": "tom",
-    "description": "",
+    "name": "Communicator server (Dev)",
     "dependencies": [
         {
             "id": "communicator",
@@ -14,5 +13,9 @@
             "min": "1.2.0"
         }
     ],
-    "operatingSystems": []
+    "minCliVersion": "2.2.0",
+    "minPhpVersion": "8.3.0",
+    "operatingSystems": [],
+    "architectures": [],
+    "description": ""
 }
