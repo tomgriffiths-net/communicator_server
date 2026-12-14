@@ -1,12 +1,12 @@
 {
     "id": "communicator_server",
-    "version": "1.19.1",
+    "version": "1.19.2",
     "author": "tom",
-    "name": "Communicator server (Dev)",
+    "name": "Communicator server",
     "dependencies": [
         {
             "id": "communicator",
-            "min": "1.10.0"
+            "min": "1.10.1"
         },
         {
             "id": "network",
@@ -17,5 +17,5 @@
     "minPhpVersion": "8.3.0",
     "operatingSystems": [],
     "architectures": [],
-    "description": ""
+    "description": "Fixed a memory leak"
 }

@@ -7,6 +7,7 @@ class communicator_server{
     private static $exitServer = false;
     private static $serverSocket = null;
     private static $disabledTypes = [];
+    private static $customActionArgs = [];
     
     public static function init():void{
         $defaultSettings = [
@@ -61,7 +62,7 @@ class communicator_server{
         $ip = network::isValidIp($ip) ? $ip : $settings['ip'];
         $timeout = network::isValidTimeout($timeout) ? $timeout : $settings['timeout'];
 
-        if(!extension_ensure('sockets')){
+        if(!extensions::ensure('sockets')){
             mklog(2, 'Unable to run communicator server without sockets extension enabled');
             return;
         }
@@ -259,6 +260,7 @@ class communicator_server{
             $action = self::$customActions[$actionPackage][$actionName];
 
             $function = $action['function'] . "(";
+            $args = [];
 
             if(isset($action['args'])){
                 
@@ -284,7 +286,10 @@ class communicator_server{
                         $value = $arg;
                     }
 
-                    $function .= "unserialize(base64_decode('" . base64_encode(serialize($value)) . "')),";
+                    // The value is passed by its position rather than written into the code: PHP keeps the text of every piece of code it runs
+                    // until the process ends, so large arguments written into it would use more memory with every call.
+                    $args[] = $value;
+                    $function .= "communicator_server::customActionArg(" . (count($args) - 1) . "),";
                 }
                 if(!empty($action['args'])){
                     $function = substr($function, 0, -1);
@@ -293,7 +298,15 @@ class communicator_server{
 
             $function .= ")";
 
-            $response["success"] = self::tryToRunCode($function, $response["result"]);
+            // Saved and put back, as an action can run another action inside it.
+            $previousArgs = self::$customActionArgs;
+            self::$customActionArgs = $args;
+            try{
+                $response["success"] = self::tryToRunCode($function, $response["result"]);
+            }
+            finally{
+                self::$customActionArgs = $previousArgs;
+            }
             if(!$response["success"]){
                 $response["error"] = "Failed to run function";
             }
@@ -529,6 +542,13 @@ class communicator_server{
                 }
             }
         }
+    }
+    /**
+     * An argument of the custom action being run.
+     * @internal
+     */
+    public static function customActionArg(int $index):mixed{
+        return self::$customActionArgs[$index] ?? null;
     }
     private static function tryToRunCode(string $code, &$return):bool{
         try{
